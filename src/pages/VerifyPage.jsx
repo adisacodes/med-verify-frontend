@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { apiGet } from "../api/client";
 
 // The register writes dates like "2031 September 02". If we can't read
@@ -10,7 +11,9 @@ function isExpired(dateString) {
 }
 
 function VerifyPage() {
+  const navigate = useNavigate();
   const [regNumber, setRegNumber] = useState("");
+  const [searchedNumber, setSearchedNumber] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -23,6 +26,7 @@ function VerifyPage() {
     setLoading(true);
     setError("");
     setResult(null);
+    setSearchedNumber(value);
 
     try {
       const { status, data } = await apiGet(
@@ -38,6 +42,25 @@ function VerifyPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // Opens the report form with what we already know filled in
+  function reportNotFound() {
+    navigate("/reports", {
+      state: {
+        productName: "",
+        description: `Registration number on the pack: ${searchedNumber}. It was not found on the PPB register.\n\nWhat I noticed: `,
+      },
+    });
+  }
+
+  function reportExpired() {
+    navigate("/reports", {
+      state: {
+        productName: result.drug.trade_name,
+        description: `Registration number ${result.drug.registration_number} shows an expiry date of ${result.drug.registration_expiry} on the PPB register.\n\nWhat I noticed: `,
+      },
+    });
   }
 
   const expired = result?.verified ? isExpired(result.drug.registration_expiry) : null;
@@ -99,10 +122,19 @@ function VerifyPage() {
             </div>
           </dl>
           {expired === true && (
-            <p className="mt-3 rounded bg-yellow-100 p-3 text-sm text-yellow-800">
-              This registration appears to have expired. Check with a
-              pharmacist before using this product.
-            </p>
+            <div className="mt-3 rounded bg-yellow-100 p-3 text-sm text-yellow-800">
+              <p>
+                This registration appears to have expired. Check with a
+                pharmacist before using this product.
+              </p>
+              <button
+                type="button"
+                onClick={reportExpired}
+                className="mt-2 font-medium underline"
+              >
+                Report this product
+              </button>
+            </div>
           )}
           <p className="mt-3 text-xs text-gray-500">
             This confirms the product is registered in Kenya. It can't confirm
@@ -115,6 +147,13 @@ function VerifyPage() {
         <div className="mt-6 rounded-lg border border-yellow-200 bg-yellow-50 p-5">
           <p className="font-semibold text-yellow-800">Not found on the register</p>
           <p className="mt-2 text-sm text-yellow-800">{result.message}</p>
+          <button
+            type="button"
+            onClick={reportNotFound}
+            className="mt-4 rounded-lg bg-yellow-600 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-700"
+          >
+            Report this product
+          </button>
         </div>
       )}
     </div>

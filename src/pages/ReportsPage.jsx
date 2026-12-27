@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import LocationPicker from "../components/LocationPicker";
@@ -7,13 +7,16 @@ import MyReports from "../components/MyReports";
 
 function ReportsPage() {
   const { user, logout } = useAuth();
+  const routerLocation = useLocation();
+  const navigate = useNavigate();
+  const prefill = routerLocation.state;
 
   const [reports, setReports] = useState([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState("");
 
-  const [productName, setProductName] = useState("");
-  const [description, setDescription] = useState("");
+  const [productName, setProductName] = useState(prefill?.productName ?? "");
+  const [description, setDescription] = useState(prefill?.description ?? "");
   const [location, setLocation] = useState("");
   const [position, setPosition] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -74,6 +77,8 @@ function ReportsPage() {
         setPosition(null);
         setSuccess(true);
         setRefreshKey((k) => k + 1);
+        // clear the starting text so a page refresh doesn't bring it back
+        navigate("/reports", { replace: true, state: null });
       } else if (status === 401 || status === 422) {
         logout();
         setFormError("Your session has expired. Please log in again.");
@@ -119,6 +124,12 @@ function ReportsPage() {
 
         {user ? (
           <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+            {prefill && (
+              <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+                We filled in some details from your check. Add the product
+                name if it's empty, and tell us what you noticed.
+              </p>
+            )}
             <input
               type="text"
               value={productName}
@@ -132,7 +143,7 @@ function ReportsPage() {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What looked suspicious? (packaging, seal, price, where you bought it)"
               required
-              rows={4}
+              rows={6}
               className={inputClass}
             />
 
@@ -177,10 +188,20 @@ function ReportsPage() {
             )}
             <p className="text-gray-600">
               You need to be logged in to submit a report.{" "}
-              <Link to="/login" className="text-blue-600 hover:underline">
+              <Link
+                to="/login"
+                state={{ returnTo: "/reports", prefill }}
+                className="text-blue-600 hover:underline"
+              >
                 Log in or create an account
               </Link>
             </p>
+            {prefill && (
+              <p className="mt-2 text-sm text-gray-500">
+                The details from your check will be waiting for you after you
+                log in.
+              </p>
+            )}
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiPost } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
@@ -12,6 +12,11 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { saveSession } = useAuth();
   const navigate = useNavigate();
+  const routerLocation = useLocation();
+
+  // If another page sent the person here, go back to it after logging in
+  const returnTo = routerLocation.state?.returnTo || "/";
+  const prefill = routerLocation.state?.prefill ?? null;
 
   const isRegister = mode === "register";
 
@@ -26,7 +31,7 @@ function LoginPage() {
       const { ok, data } = await apiPost(`/auth/${mode}`, body);
       if (ok) {
         saveSession(data.access_token, data.user);
-        navigate("/");
+        navigate(returnTo, { state: prefill });
       } else {
         setError(data.error || "Something went wrong. Please try again.");
       }
