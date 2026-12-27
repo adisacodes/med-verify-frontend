@@ -4,6 +4,7 @@ import { apiGet, apiPost } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import LocationPicker from "../components/LocationPicker";
 import MyReports from "../components/MyReports";
+import ReportsMap from "../components/ReportsMap";
 
 function ReportsPage() {
   const { user, logout } = useAuth();
@@ -219,6 +220,8 @@ function ReportsPage() {
       {!listLoading && !listError && reports.length === 0 && (
         <p className="mt-3 text-gray-500">No approved reports yet.</p>
       )}
+
+      <ReportsMap reports={reports} />
 
       <ul className="mt-3 space-y-3">
         {reports.map((report) => (
