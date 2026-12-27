@@ -78,8 +78,9 @@ function LoginPage() {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
+          placeholder={isRegister ? "Password (at least 8 characters)" : "Password"}
           required
+          minLength={isRegister ? 8 : undefined}
           className={inputClass}
         />
 
